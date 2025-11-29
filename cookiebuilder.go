@@ -112,12 +112,13 @@ func (b *Builder) New(opts ...Opt) *http.Cookie {
 }
 
 // NewNameValue creates a new http.Cookie with the given name and value.
-func (b *Builder) NewNameValue(name string, value string) *http.Cookie {
+func (b *Builder) NewNameValue(name string, value string, opts ...Opt) *http.Cookie {
 	cookie := &http.Cookie{}
 	finalOpts := append(b.defaultOpts, []Opt{
 		WithName(name),
 		WithValue(value),
 	}...)
+	finalOpts = append(finalOpts, opts...)
 	for _, opt := range finalOpts {
 		opt(cookie)
 	}
@@ -125,15 +126,37 @@ func (b *Builder) NewNameValue(name string, value string) *http.Cookie {
 }
 
 // NewValue creates a new http.Cookie with the required value.
-func (b *Builder) NewValue(value string) *http.Cookie {
+func (b *Builder) NewValue(value string, opts ...Opt) *http.Cookie {
 	cookie := &http.Cookie{}
 	finalOpts := append(b.defaultOpts, WithValue(value))
+	finalOpts = append(finalOpts, opts...)
 	for _, opt := range finalOpts {
 		opt(cookie)
 	}
 	return cookie
 }
 
+// NewExpired creates a new expired http.Cookie.
+func (b *Builder) NewExpired(opts ...Opt) *http.Cookie {
+	cookie := &http.Cookie{}
+	finalOpts := append(b.defaultOpts, WithExpired(), WithValue(""))
+	finalOpts = append(finalOpts, opts...)
+	for _, opt := range finalOpts {
+		opt(cookie)
+	}
+	return cookie
+}
+
+// NewBuilder creates a new cookie builder.
 func NewBuilder(defaultOpts ...Opt) *Builder {
 	return &Builder{defaultOpts: defaultOpts}
+}
+
+// NewCookie is a shortcut to build a cookie without a Builder.
+func NewCookie(opts ...Opt) *http.Cookie {
+	cookie := &http.Cookie{}
+	for _, opt := range opts {
+		opt(cookie)
+	}
+	return cookie
 }
