@@ -8,49 +8,41 @@ import (
 	cb "github.com/cydave/go-cookie-builder"
 )
 
-type CookieProvider struct {
-	builder *cb.Builder
-	expiry  time.Duration
-}
-
-func (c *CookieProvider) getExpiry() []cb.Opt {
-	exp := time.Now().UTC().Add(c.expiry)
-	expiry := cb.WithExpires(exp)
-	maxAge := cb.WithMaxAgeDuration(c.expiry)
-	return []cb.Opt{expiry, maxAge}
-}
-
-func (c *CookieProvider) CSRF(token string) *http.Cookie {
-	opts := []cb.Opt{
-		cb.WithName("__Host-csrf"),
-		cb.WithValue(token),
-	}
-	opts = append(opts, c.getExpiry()...)
-	return c.builder.New(opts...)
-}
-
-func (c *CookieProvider) Session(sessionID string) *http.Cookie {
-	opts := []cb.Opt{
-		cb.WithName("__Host-session"),
-		cb.WithValue(sessionID),
-	}
-	opts = append(opts, c.getExpiry()...)
-	return c.builder.New(opts...)
-}
-
 func main() {
-	provider := &CookieProvider{
-		expiry: time.Duration(1) * time.Hour,
-		builder: cb.NewBuilder(
-			cb.WithPath("/"),
-			cb.WithDomain("foo.bar"),
-			cb.WithSameSite(http.SameSiteStrictMode),
-			cb.WithSecure(true),
-			cb.WithHttpOnly(true),
-		),
-	}
-	sessionCookie := provider.Session("session-id")
-	csrfCookie := provider.CSRF("csrf-token")
-	fmt.Printf("%#v\n", sessionCookie)
-	fmt.Printf("%#v\n", csrfCookie)
+	// Configure a builder...
+	expDuration := time.Duration(1) * time.Hour
+	expTime := time.Now().UTC().Add(expDuration)
+	builder := cb.NewBuilder(
+		cb.WithSameSite(http.SameSiteStrictMode),
+		cb.WithSecure(true),
+		cb.WithHttpOnly(true),
+		cb.WithPath("/"),
+		cb.WithDomain("foo.bar"),
+		cb.WithExpires(expTime),
+		cb.WithMaxAgeDuration(expDuration),
+	)
+	// ... and start producing cookies.
+	cookie := builder.New(cb.WithName("name"), cb.WithValue("value"))
+	fmt.Println(cookie)
+
+	cookie = builder.NewNameValue("name", "value")
+	fmt.Println(cookie)
+
+	cookie = builder.NewExpired(cb.WithName("this_cookie_is"), cb.WithValue("expired"))
+	fmt.Println(cookie)
+
+	//
+	// OR ...
+	//
+	// Create a cookie without requiring a builder.
+	cookie = cb.NewCookie(
+		cb.WithName("name"),
+		cb.WithValue("value"),
+		cb.WithSameSite(http.SameSiteStrictMode),
+		cb.WithSecure(true),
+		cb.WithHttpOnly(true),
+		cb.WithPath("/"),
+		cb.WithDomain("foo.bar"),
+	)
+	fmt.Println(cookie)
 }
